@@ -1,366 +1,918 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Targeted Credit Facility (TCF) Loan Calculator</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f3f4f6;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            min-height: 100vh;
-            padding: 1.5rem;
-        }
-        .container {
-            max-width: 800px;
-            width: 95%;
-        }
-        table {
-            border-collapse: collapse;
-            width: 100%;
-        }
-        th, td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #e5e7eb;
-        }
-        th {
-            background-color: #f9fafb;
-            font-weight: 600;
-        }
-        tr:hover {
-            background-color: #f3f4f6;
-        }
-        input[type="number"]::-webkit-outer-spin-button,
-        input[type="number"]::-webkit-inner-spin-button {
-            -webkit-appearance: none;
-            margin: 0;
-        }
-        input[type="number"] {
-            -moz-appearance: textfield;
-        }
-    </style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TCF Repay – Loan Calculator & Planner</title>
+
+  <!-- Tailwind + Font -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- html2pdf for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- EmailJS SDK (for sending restructure requests in-app) -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; background:#f3f4f6; }
+    .container { max-width: 980px; width: 95%; margin: 0 auto; }
+    table { border-collapse: collapse; width:100%; }
+    th, td { padding: 12px; text-align:left; border-bottom: 1px solid #e5e7eb; }
+    th { background:#f9fafb; font-weight:600; }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    /* header tweaks */
+    .brand-title { line-height: 1; }
+    .logo-fallback { background: linear-gradient(135deg,#edf7ed,#dbeedb); display:inline-block; border-radius:9999px; }
+  </style>
 </head>
+
 <body class="bg-green-50 p-4 sm:p-6">
+  <div class="container bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-gray-200">
 
-    <div class="container bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-gray-200">
-        <!-- NMFB Logo and Branding -->
-        <div class="flex flex-col items-center mb-6">
-            <img src="https://i.postimg.cc/x1BdWMGb/temp-Image8-Funl-T.avif" alt="NMFB Logo Placeholder" class="w-16 h-16 rounded-full mb-2">
-            <h1 class="text-3xl font-bold text-gray-800 text-center">NMFB</h1>
-            <h2 class="text-xl font-semibold text-gray-700 text-center mb-4">Targeted Credit Facility (TCF) Loan Calculator</h2>
+    <!-- Header (improved layout: left-aligned logo, larger) -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
+      <div class="flex items-center gap-4">
+        <div class="logo-fallback p-1 rounded-full">
+          <img src="https://i.postimg.cc/x1BdWMGb/temp-Image8-Funl-T.avif"
+               alt="NMFB Logo"
+               class="w-20 h-20 rounded-full object-cover"
+               onerror="this.style.display='none'; this.parentElement.classList.add('px-4','py-4')" />
         </div>
-
-        <!-- Loan Inputs -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            <div class="w-full sm:col-span-2 lg:col-span-4">
-                <label for="loanType" class="block text-gray-700 font-semibold mb-2">Loan Type</label>
-                <select id="loanType" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all">
-                    <option value="Individual">Individual</option>
-                    <option value="SME">SME</option>
-                </select>
-            </div>
-
-            <div class="w-full sm:col-span-2 lg:col-span-2">
-                <label for="loanAmount" class="block text-gray-700 font-semibold mb-2">Loan Amount (₦)</label>
-                <input type="text" id="loanAmount" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all" placeholder="e.g., ₦1,000,000" required>
-            </div>
-            
-            <div class="w-full sm:col-span-2 lg:col-span-2">
-                <label for="loanTenor" class="block text-gray-700 font-semibold mb-2">Loan Tenor (Years)</label>
-                <input type="number" id="loanTenor" value="5" min="1" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all" placeholder="e.g., 5" required>
-            </div>
-            
-            <div class="w-full">
-                <label for="interestRate" class="block text-gray-700 font-semibold mb-2">Interest Rate (%)</label>
-                <input type="number" id="interestRate" value="5" min="0" step="0.5" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all">
-            </div>
-
-            <div class="w-full">
-                <label for="moratorium" class="block text-gray-700 font-semibold mb-2">Moratorium (Months)</label>
-                <input type="number" id="moratorium" value="0" min="0" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all">
-            </div>
-
-            <div class="w-full sm:col-span-2">
-                <label for="drawdownDate" class="block text-gray-700 font-semibold mb-2">Drawdown Date</label>
-                <input type="date" id="drawdownDate" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all">
-            </div>
+        <div class="brand-title">
+          <h1 class="text-3xl font-bold text-gray-800">NMFB</h1>
+          <h2 class="text-lg font-semibold text-gray-700">Targeted Credit Facility (TCF) — TCF Repay</h2>
         </div>
-        
-        <!-- Fees Section -->
-        <div class="bg-green-50 p-6 rounded-xl border border-green-200 mb-8">
-            <h3 class="text-xl font-bold text-gray-800 mb-4">Loan Fees</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
-                    <span class="text-gray-700 font-semibold">Management Fee (1%):</span>
-                    <span id="managementFee" class="text-gray-900 font-medium">₦0.00</span>
-                </div>
-                <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
-                    <span class="text-gray-700 font-semibold">Commitment Fee (1%):</span>
-                    <span id="commitmentFee" class="text-gray-900 font-medium">₦0.00</span>
-                </div>
-                <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
-                    <span class="text-gray-700 font-semibold">Processing Fee (2%):</span>
-                    <span id="processingFee" class="text-gray-900 font-medium">₦0.00</span>
-                </div>
-                <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
-                    <span class="text-gray-700 font-semibold">Insurance (0.7%):</span>
-                    <span id="insurance" class="text-gray-900 font-medium">₦0.00</span>
-                </div>
-                <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
-                    <span class="text-gray-700 font-semibold">Credit Search Fee:</span>
-                    <span id="creditSearchFee" class="text-gray-900 font-medium">₦0.00</span>
-                </div>
-                <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
-                    <span class="text-gray-700 font-semibold">ATM Fee:</span>
-                    <span id="atmFee" class="text-gray-900 font-medium">₦0.00</span>
-                </div>
-                <div class="flex justify-between items-center p-3 bg-green-200 rounded-lg shadow-sm border border-green-300">
-                    <span class="text-gray-700 font-semibold">Disbursed Amount:</span>
-                    <span id="disbursedAmount" class="text-gray-900 font-medium">₦0.00</span>
-                </div>
-            </div>
-        </div>
+      </div>
 
-        <button id="calculateBtn" class="w-full bg-green-700 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-green-800 transition-colors mb-8">
-            Calculate
-        </button>
-
-        <!-- Results Section -->
-        <div id="resultsSection" class="hidden">
-            <div class="flex flex-col sm:flex-row justify-between items-center mb-4">
-                <h2 class="text-2xl font-bold text-gray-800 mb-2 sm:mb-0">Amortization Schedule</h2>
-                <div class="flex space-x-2">
-                    <button id="exportPdfBtn" class="bg-red-500 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-red-600 transition-colors">Export PDF</button>
-                    <button id="exportCsvBtn" class="bg-green-500 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-green-600 transition-colors">Export CSV</button>
-                </div>
-            </div>
-            <div class="overflow-x-auto rounded-xl border border-gray-200" id="amortizationTableContainer">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
-                        <tr>
-                            <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Payment #</th>
-                            <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                            <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Starting Balance</th>
-                            <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Interest</th>
-                            <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Principal</th>
-                            <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Ending Balance</th>
-                        </tr>
-                    </thead>
-                    <tbody id="amortizationTableBody" class="bg-white divide-y divide-gray-200">
-                        <!-- Table rows will be populated by JavaScript -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
+      <!-- quick actions / small status (optional) -->
+      <div class="hidden sm:flex items-center gap-3">
+        <span class="text-sm text-gray-600">Demo mode</span>
+        <button id="quickCalculate" class="bg-green-600 text-white px-3 py-2 rounded hover:bg-green-700 text-sm">Quick Calc</button>
+      </div>
     </div>
 
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const loanAmountInput = document.getElementById('loanAmount');
-            const loanTenorInput = document.getElementById('loanTenor');
-            const loanTypeSelect = document.getElementById('loanType');
-            const calculateBtn = document.getElementById('calculateBtn');
-            const resultsSection = document.getElementById('resultsSection');
-            const amortizationTableBody = document.getElementById('amortizationTableBody');
-            const exportPdfBtn = document.getElementById('exportPdfBtn');
-            const exportCsvBtn = document.getElementById('exportCsvBtn');
-            const amortizationTableContainer = document.getElementById('amortizationTableContainer');
-            
-            // Fee display elements
-            const managementFeeEl = document.getElementById('managementFee');
-            const commitmentFeeEl = document.getElementById('commitmentFee');
-            const processingFeeEl = document.getElementById('processingFee');
-            const insuranceEl = document.getElementById('insurance');
-            const creditSearchFeeEl = document.getElementById('creditSearchFee');
-            const atmFeeEl = document.getElementById('atmFee');
-            const disbursedAmountEl = document.getElementById('disbursedAmount');
-            
-            // Set today's date as the default for the drawdown date input
-            const today = new Date();
-            const yyyy = today.getFullYear();
-            const mm = String(today.getMonth() + 1).padStart(2, '0');
-            const dd = String(today.getDate()).padStart(2, '0');
-            document.getElementById('drawdownDate').value = `${yyyy}-${mm}-${dd}`;
-            
-            // Function to add commas to a number input
-            const formatNumberWithCommas = (inputElement) => {
-                inputElement.addEventListener('input', (e) => {
-                    let value = e.target.value.replace(/,/g, '');
-                    if (!isNaN(value) && value.trim() !== '') {
-                        const formattedValue = new Intl.NumberFormat('en-NG').format(value);
-                        e.target.value = formattedValue;
-                    } else if (value === '') {
-                        e.target.value = '';
-                    }
-                });
-            };
+    <!-- Loan Inputs -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div class="w-full sm:col-span-2 lg:col-span-4">
+        <label for="loanType" class="block text-gray-700 font-semibold mb-2">Loan Type</label>
+        <select id="loanType" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all">
+          <option value="Individual">Individual</option>
+          <option value="SME">SME</option>
+        </select>
+      </div>
 
-            // Function to update fees and disbursed amount
-            const updateFees = () => {
-                let principal = parseFloat(loanAmountInput.value.replace(/,/g, ''));
-                if (isNaN(principal) || principal <= 0) {
-                    managementFeeEl.innerText = '₦0.00';
-                    commitmentFeeEl.innerText = '₦0.00';
-                    processingFeeEl.innerText = '₦0.00';
-                    insuranceEl.innerText = '₦0.00';
-                    creditSearchFeeEl.innerText = '₦0.00';
-                    atmFeeEl.innerText = '₦0.00';
-                    disbursedAmountEl.innerText = '₦0.00';
-                    return;
-                }
-                
-                const loanType = loanTypeSelect.value;
-                const managementFee = principal * 0.01;
-                const commitmentFee = principal * 0.01;
-                const processingFee = principal * 0.02;
-                const insurance = principal * 0.007;
-                const creditSearch = loanType === 'Individual' ? 2000 : 3000;
-                const atmFee = 2000;
-                
-                const totalFees = managementFee + commitmentFee + processingFee + insurance + creditSearch + atmFee;
-                const disbursedAmount = principal - totalFees;
+      <div class="w-full sm:col-span-2 lg:col-span-2">
+        <label for="loanAmount" class="block text-gray-700 font-semibold mb-2">Loan Amount (₦)</label>
+        <input type="text" id="loanAmount" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all" placeholder="e.g., 1,000,000" required>
+      </div>
 
-                managementFeeEl.innerText = managementFee.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' });
-                commitmentFeeEl.innerText = commitmentFee.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' });
-                processingFeeEl.innerText = processingFee.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' });
-                insuranceEl.innerText = insurance.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' });
-                creditSearchFeeEl.innerText = creditSearch.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' });
-                atmFeeEl.innerText = atmFee.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' });
-                disbursedAmountEl.innerText = disbursedAmount.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' });
-            };
+      <div class="w-full sm:col-span-2 lg:col-span-2">
+        <label for="loanTenor" class="block text-gray-700 font-semibold mb-2">Loan Tenor (Years)</label>
+        <input type="number" id="loanTenor" value="5" min="1" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all" placeholder="e.g., 5" required>
+      </div>
 
-            // Attach event listeners
-            formatNumberWithCommas(loanAmountInput);
-            loanAmountInput.addEventListener('input', updateFees);
-            loanTypeSelect.addEventListener('change', updateFees);
+      <div class="w-full">
+        <label for="interestRate" class="block text-gray-700 font-semibold mb-2">Interest Rate (%)</label>
+        <input type="number" id="interestRate" value="5" min="0" step="0.5" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all">
+      </div>
 
-            calculateBtn.addEventListener('click', () => {
-                let principal = parseFloat(loanAmountInput.value.replace(/,/g, ''));
-                if (isNaN(principal) || principal <= 0) {
-                    console.error('Please enter a valid loan amount.');
-                    return;
-                }
+      <div class="w-full">
+        <label for="moratorium" class="block text-gray-700 font-semibold mb-2">Moratorium (Months)</label>
+        <input type="number" id="moratorium" value="0" min="0" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all">
+      </div>
 
-                let termInYears = parseFloat(loanTenorInput.value);
-                if (isNaN(termInYears) || termInYears <= 0) {
-                    console.error('Please enter a valid loan tenor.');
-                    return;
-                }
+      <div class="w-full sm:col-span-2">
+        <label for="drawdownDate" class="block text-gray-700 font-semibold mb-2">Drawdown Date</label>
+        <input type="date" id="drawdownDate" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-600 transition-all">
+      </div>
+    </div>
 
-                const annualInterestRate = parseFloat(document.getElementById('interestRate').value) / 100;
-                const moratoriumInMonths = parseInt(document.getElementById('moratorium').value);
-                const drawdownDateValue = document.getElementById('drawdownDate').value;
+    <!-- Fees -->
+    <div class="bg-green-50 p-6 rounded-xl border border-green-200 mb-8">
+      <h3 class="text-xl font-bold text-gray-800 mb-4">Loan Fees</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
+          <span class="text-gray-700 font-semibold">Management Fee (1%):</span>
+          <span id="managementFee" class="text-gray-900 font-medium">₦0.00</span>
+        </div>
+        <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
+          <span class="text-gray-700 font-semibold">Commitment Fee (1%):</span>
+          <span id="commitmentFee" class="text-gray-900 font-medium">₦0.00</span>
+        </div>
+        <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
+          <span class="text-gray-700 font-semibold">Processing Fee (2%):</span>
+          <span id="processingFee" class="text-gray-900 font-medium">₦0.00</span>
+        </div>
+        <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
+          <span class="text-gray-700 font-semibold">Insurance (0.7%):</span>
+          <span id="insurance" class="text-gray-900 font-medium">₦0.00</span>
+        </div>
+        <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
+          <span class="text-gray-700 font-semibold">Credit Search Fee:</span>
+          <span id="creditSearchFee" class="text-gray-900 font-medium">₦0.00</span>
+        </div>
+        <div class="flex justify-between items-center p-3 bg-white rounded-lg shadow-sm border border-gray-200">
+          <span class="text-gray-700 font-semibold">ATM Fee:</span>
+          <span id="atmFee" class="text-gray-900 font-medium">₦0.00</span>
+        </div>
+        <div class="flex justify-between items-center p-3 bg-green-200 rounded-lg shadow-sm border border-green-300">
+          <span class="text-gray-700 font-semibold">Disbursed Amount:</span>
+          <span id="disbursedAmount" class="text-gray-900 font-medium">₦0.00</span>
+        </div>
+      </div>
+    </div>
 
-                if (!drawdownDateValue) {
-                    const message = 'Please select a drawdown date.';
-                    console.error(message);
-                    return;
-                }
+    <!-- Calculate Button -->
+    <button id="calculateBtn" class="w-full bg-green-700 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-green-800 transition-colors mb-8">
+      Calculate
+    </button>
 
-                const drawdownDate = new Date(drawdownDateValue + 'T00:00:00');
+    <!-- Results: Amortization -->
+    <div id="resultsSection" class="hidden">
+      <div class="flex flex-col sm:flex-row justify-between items-center mb-4">
+        <h2 class="text-2xl font-bold text-gray-800 mb-2 sm:mb-0">Amortization Schedule</h2>
+        <div class="flex space-x-2">
+          <button id="exportPdfBtn" class="bg-red-500 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-red-600 transition-colors">Export PDF</button>
+          <button id="exportCsvBtn" class="bg-green-500 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-green-600 transition-colors">Export CSV</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-gray-200" id="amortizationTableContainer">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Payment #</th>
+              <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+              <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Starting Balance</th>
+              <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Interest</th>
+              <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Principal</th>
+              <th class="py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Ending Balance</th>
+            </tr>
+          </thead>
+          <tbody id="amortizationTableBody" class="bg-white divide-y divide-gray-200">
+            <!-- JS populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
 
-                resultsSection.classList.remove('hidden');
-                amortizationTableBody.innerHTML = '';
-                
-                const monthlyRate = annualInterestRate / 12;
-                const numberOfPayments = termInYears * 12;
+    <!-- Repayment Health Dashboard -->
+    <div id="repayHealth" class="hidden mt-12 bg-green-50 p-6 rounded-xl border border-green-200">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">Repayment Health</h2>
+      <div id="healthMeter" class="h-4 w-full bg-gray-200 rounded-full relative">
+        <div id="healthBar" class="h-4 rounded-full bg-green-500" style="width: 100%"></div>
+      </div>
+      <p id="healthStatus" class="mt-2 text-gray-700">Status: Green – On Track</p>
+      <p id="healthSource" class="mt-1 text-sm text-gray-600">Source: amortization-based (no manual entries)</p>
+    </div>
 
-                let currentBalance = principal;
-                let currentDate = new Date(drawdownDate);
+    <!-- Manual Repayments (NEW) -->
+    <div id="manualRepaymentsCard" class="mt-8 bg-white p-6 rounded-xl border border-gray-200">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-2xl font-bold text-gray-800">Manual Repayments</h2>
+        <div class="flex items-center gap-2">
+          <button id="exportRepaymentsCsv" class="bg-indigo-600 text-white px-3 py-2 rounded hover:bg-indigo-700 text-sm">Export CSV</button>
+          <button id="clearRepaymentsBtn" class="bg-red-100 text-red-700 px-3 py-2 rounded hover:bg-red-200 text-sm">Clear All</button>
+        </div>
+      </div>
 
-                // Amortization for Moratorium Period
-                for (let i = 1; i <= moratoriumInMonths; i++) {
-                    const interestPayment = currentBalance * monthlyRate;
-                    const principalPayment = 0;
-                    currentDate.setMonth(currentDate.getMonth() + 1);
+      <form id="repaymentForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <input type="text" id="repLoanName" placeholder="Loan Name (e.g., TCF - NMFB)" class="p-3 border rounded-lg" required />
+        <input type="date" id="repScheduledDate" class="p-3 border rounded-lg" required />
+        <input type="text" id="repScheduledAmount" placeholder="Scheduled Amount (₦)" class="p-3 border rounded-lg" required />
+        <input type="date" id="repActualDate" class="p-3 border rounded-lg" required />
+        <input type="text" id="repActualAmount" placeholder="Actual Amount Paid (₦)" class="p-3 border rounded-lg" required />
+        <input type="file" id="repReceipts" class="p-2 border rounded-lg" multiple />
+        <textarea id="repNotes" placeholder="Notes (optional)" class="p-3 border rounded-lg col-span-1 sm:col-span-2"></textarea>
+        <div class="col-span-1 sm:col-span-2 flex gap-2">
+          <button id="addRepaymentBtn" type="button" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Add Repayment</button>
+          <button id="addOnTimeBtn" type="button" class="bg-gray-200 px-4 py-2 rounded hover:bg-gray-300">Mark Scheduled as Paid Today</button>
+        </div>
+      </form>
 
-                    const newRow = document.createElement('tr');
-                    newRow.innerHTML = `
-                        <td class="whitespace-nowrap">${i} (Moratorium)</td>
-                        <td class="whitespace-nowrap">${currentDate.toLocaleDateString()}</td>
-                        <td class="whitespace-nowrap">${currentBalance.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</td>
-                        <td class="whitespace-nowrap">${interestPayment.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</td>
-                        <td class="whitespace-nowrap">${principalPayment.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</td>
-                        <td class="whitespace-nowrap">${(currentBalance + interestPayment).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</td>
-                    `;
-                    amortizationTableBody.appendChild(newRow);
+      <div class="overflow-x-auto rounded-xl border border-gray-200">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="py-2 text-xs font-medium text-gray-500 uppercase">Loan</th>
+              <th class="py-2 text-xs font-medium text-gray-500 uppercase">Scheduled Date</th>
+              <th class="py-2 text-xs font-medium text-gray-500 uppercase">Paid Date</th>
+              <th class="py-2 text-xs font-medium text-gray-500 uppercase">On Time?</th>
+              <th class="py-2 text-xs font-medium text-gray-500 uppercase">Amt Due</th>
+              <th class="py-2 text-xs font-medium text-gray-500 uppercase">Amt Paid</th>
+              <th class="py-2 text-xs font-medium text-gray-500 uppercase">Receipts</th>
+              <th class="py-2 text-xs font-medium text-gray-500 uppercase">Notes</th>
+            </tr>
+          </thead>
+          <tbody id="repaymentTableBody" class="bg-white divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+      <p class="mt-3 text-sm text-gray-600">Manual repayments are stored locally in your browser. Use Export CSV to share or backup.</p>
+    </div>
 
-                    currentBalance += interestPayment;
-                }
+    <!-- Smart Repayment Scheduler -->
+    <div class="mt-12 bg-green-50 p-6 rounded-xl border border-green-200">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">Smart Repayment Scheduler</h2>
+      <p class="mb-4 text-gray-700">Break your monthly payment into weekly or bi-weekly micro-payments.</p>
+      <div class="flex gap-4 mb-4">
+        <button id="weeklyBtn" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Weekly</button>
+        <button id="biWeeklyBtn" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Bi-Weekly</button>
+      </div>
+      <ul id="scheduleList" class="list-disc list-inside text-gray-800"></ul>
+    </div>
 
-                // Amortization for the remaining term
-                const remainingPayments = numberOfPayments - moratoriumInMonths;
-                if (remainingPayments > 0) {
-                    let monthlyPayment = 0;
-                    if (monthlyRate > 0) {
-                        monthlyPayment = currentBalance * (monthlyRate * Math.pow(1 + monthlyRate, remainingPayments)) / (Math.pow(1 + monthlyRate, remainingPayments) - 1);
-                    } else {
-                        monthlyPayment = currentBalance / remainingPayments;
-                    }
+    <!-- GSI Simulation -->
+    <div class="mt-12 bg-green-50 p-6 rounded-xl border border-green-200">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">GSI (Global Standing Instruction) Simulation</h2>
+      <p class="mb-4 text-gray-700">Estimate what could be swept from your linked accounts if you default.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <input id="otherBalances" type="text" placeholder="Total funds across other bank accounts (₦)" class="p-3 border rounded-lg" />
+        <button id="simulateGsi" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Run Simulation</button>
+      </div>
+      <p id="gsiResult" class="mt-4 text-gray-700 font-semibold"></p>
+    </div>
 
-                    for (let i = moratoriumInMonths + 1; i <= numberOfPayments; i++) {
-                        const interestPayment = currentBalance * monthlyRate;
-                        const principalPayment = monthlyPayment - interestPayment;
-                        const endingBalance = currentBalance - principalPayment;
+    <!-- One-Tap Restructure Request -->
+    <div class="mt-12 bg-white p-6 rounded-xl border border-gray-200">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">One-Tap Restructure Request</h2>
+      <p class="mb-4 text-gray-700">Send a restructure/tenor-extension request directly to your bank. Attach supporting documents (photo of medical note, market report, etc.).</p>
 
-                        currentDate.setMonth(currentDate.getMonth() + 1);
-                        
-                        const newRow = document.createElement('tr');
-                        newRow.innerHTML = `
-                            <td class="whitespace-nowrap">${i}</td>
-                            <td class="whitespace-nowrap">${currentDate.toLocaleDateString()}</td>
-                            <td class="whitespace-nowrap">${currentBalance.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</td>
-                            <td class="whitespace-nowrap">${interestPayment.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</td>
-                            <td class="whitespace-nowrap">${principalPayment.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</td>
-                            <td class="whitespace-nowrap">${(endingBalance > 0) ? endingBalance.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }) : (0).toLocaleString('en-NG', { style: 'currency', currency: 'NGN' })}</td>
-                        `;
-                        amortizationTableBody.appendChild(newRow);
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <input id="reqName" type="text" placeholder="Full Name" class="p-3 border rounded-lg" />
+        <input id="reqBVN" type="text" placeholder="BVN (11 digits)" class="p-3 border rounded-lg" />
+        <input id="reqLoanAcct" type="text" placeholder="Loan Account Number" class="p-3 border rounded-lg" />
+        <input id="reqPhone" type="text" placeholder="Phone / WhatsApp" class="p-3 border rounded-lg" />
+        <input id="reqEmail" type="email" placeholder="Email (optional)" class="p-3 border rounded-lg" />
+        <input id="reqOutstanding" type="text" placeholder="Current Outstanding (₦)" class="p-3 border rounded-lg" />
+      </div>
 
-                        currentBalance = endingBalance;
-                    }
-                }
-            });
+      <div class="mt-4">
+        <label class="block font-semibold mb-1">Requested Action</label>
+        <select id="reqAction" class="w-full p-3 border rounded-lg">
+          <option>Extend tenor by 3 months</option>
+          <option>Extend tenor by 6 months</option>
+          <option>Temporary moratorium (1 month)</option>
+          <option>Reduce monthly payment (specify)</option>
+          <option>Other</option>
+        </select>
+      </div>
 
-            exportPdfBtn.addEventListener('click', () => {
-                const element = amortizationTableContainer;
-                const opt = {
-                    margin: 1,
-                    filename: 'TCF_Loan_Amortization_Schedule.pdf',
-                    image: { type: 'jpeg', quality: 0.98 },
-                    html2canvas: { scale: 2 },
-                    jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
-                };
-                html2pdf().from(element).set(opt).save();
-            });
+      <div class="mt-4">
+        <label class="block font-semibold mb-1">Details / Reason</label>
+        <textarea id="reqDetails" class="w-full p-3 border rounded-lg" rows="4" placeholder="Explain the reason (illness, market downturn, etc.)"></textarea>
+      </div>
 
-            exportCsvBtn.addEventListener('click', () => {
-                const table = document.getElementById('amortizationTableBody');
-                let csv = 'Payment #,Date,Starting Balance,Interest,Principal,Ending Balance\n';
-                
-                table.querySelectorAll('tr').forEach(row => {
-                    const rowData = Array.from(row.querySelectorAll('td')).map(td => `"${td.innerText.replace(/(\n)/gm, "").trim()}"`);
-                    csv += rowData.join(',') + '\n';
-                });
-                
-                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-                const link = document.createElement('a');
-                link.href = URL.createObjectURL(blob);
-                link.setAttribute('download', 'TCF_Loan_Amortization_Schedule.csv');
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-            });
-            
-            // Initial fee calculation on page load
-            updateFees();
+      <div class="mt-4">
+        <label class="block font-semibold mb-1">Attach proof (photos, PDF)</label>
+        <input id="reqFiles" type="file" multiple class="w-full p-2 border rounded-lg" />
+        <div id="attachedList" class="mt-2 text-sm text-gray-700"></div>
+        <p class="mt-2 text-xs text-gray-500">Files are not uploaded to a server in this demo. They will be included if you set up EmailJS with attachments or attach them manually using the mail client fallback.</p>
+      </div>
+
+      <div class="flex gap-3 mt-4">
+        <button id="sendRequestBtn" class="bg-green-700 text-white px-4 py-2 rounded hover:bg-green-800">Send Request</button>
+        <button id="saveDraftBtn" class="bg-gray-200 px-4 py-2 rounded hover:bg-gray-300">Save Draft</button>
+        <div id="reqStatus" class="ml-auto self-center text-sm font-medium text-gray-700"></div>
+      </div>
+    </div>
+
+    <!-- Educational Resources -->
+    <div class="mt-12 mb-6">
+      <h3 class="text-2xl font-bold mb-2">Educational Resources</h3>
+      <p class="text-gray-700 mb-3">Stress-Free TCF Loan Repayment: A Survival Guide</p>
+      <a href="resources/StressFree_TCF_Repayment.pdf" target="_blank" class="bg-green-700 text-white px-4 py-2 rounded hover:bg-green-800">Download Survival Guide (PDF)</a>
+    </div>
+  </div>
+
+  <!-- ================== SCRIPT ================== -->
+  <script>
+    /*************************************************************************
+     * EMAILJS CONFIG - Inserted with values you provided
+     *************************************************************************/
+    const EMAILJS_CONFIG = {
+      serviceID: 'service_lz4gzng',    // provided service ID
+      templateID: 'template_l50adhr',  // provided template ID
+      publicKey: 'lCYUNIxcLPpX_tTW7'   // provided public key
+    };
+    const BANK_EMAIL = 'restructure@yourbank.com'; // <-- replace with bank email(s) for mailto fallback
+    const MANUAL_REPAYMENTS_KEY = 'tcf_manual_repayments';
+
+    // Initialize EmailJS if config present
+    if (EMAILJS_CONFIG.publicKey && window.emailjs) {
+      try { emailjs.init(EMAILJS_CONFIG.publicKey); console.log('EmailJS initialized'); } catch(e) { console.warn('EmailJS init failed', e); }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // --- Elements (existing)
+      const loanAmountInput = document.getElementById('loanAmount');
+      const loanTenorInput = document.getElementById('loanTenor');
+      const loanTypeSelect = document.getElementById('loanType');
+      const calculateBtn = document.getElementById('calculateBtn');
+      const resultsSection = document.getElementById('resultsSection');
+      const amortizationTableBody = document.getElementById('amortizationTableBody');
+      const exportPdfBtn = document.getElementById('exportPdfBtn');
+      const exportCsvBtn = document.getElementById('exportCsvBtn');
+      const amortizationTableContainer = document.getElementById('amortizationTableContainer');
+
+      // fees
+      const managementFeeEl = document.getElementById('managementFee');
+      const commitmentFeeEl = document.getElementById('commitmentFee');
+      const processingFeeEl = document.getElementById('processingFee');
+      const insuranceEl = document.getElementById('insurance');
+      const creditSearchFeeEl = document.getElementById('creditSearchFee');
+      const atmFeeEl = document.getElementById('atmFee');
+      const disbursedAmountEl = document.getElementById('disbursedAmount');
+
+      // health & scheduler & gsi
+      const healthBar = document.getElementById('healthBar');
+      const healthStatus = document.getElementById('healthStatus');
+      const healthSource = document.getElementById('healthSource');
+      const repayHealth = document.getElementById('repayHealth');
+      const weeklyBtn = document.getElementById('weeklyBtn');
+      const biWeeklyBtn = document.getElementById('biWeeklyBtn');
+      const scheduleList = document.getElementById('scheduleList');
+      const simulateGsiBtn = document.getElementById('simulateGsi');
+      const otherBalancesInput = document.getElementById('otherBalances');
+      const gsiResult = document.getElementById('gsiResult');
+
+      // restructure form
+      const reqName = document.getElementById('reqName');
+      const reqBVN = document.getElementById('reqBVN');
+      const reqLoanAcct = document.getElementById('reqLoanAcct');
+      const reqPhone = document.getElementById('reqPhone');
+      const reqEmail = document.getElementById('reqEmail');
+      const reqOutstanding = document.getElementById('reqOutstanding');
+      const reqAction = document.getElementById('reqAction');
+      const reqDetails = document.getElementById('reqDetails');
+      const reqFiles = document.getElementById('reqFiles');
+      const attachedList = document.getElementById('attachedList');
+      const sendRequestBtn = document.getElementById('sendRequestBtn');
+      const saveDraftBtn = document.getElementById('saveDraftBtn');
+      const reqStatus = document.getElementById('reqStatus');
+      const quickCalculate = document.getElementById('quickCalculate');
+
+      // manual repayment elements
+      const repaymentForm = document.getElementById('repaymentForm');
+      const repLoanName = document.getElementById('repLoanName');
+      const repScheduledDate = document.getElementById('repScheduledDate');
+      const repScheduledAmount = document.getElementById('repScheduledAmount');
+      const repActualDate = document.getElementById('repActualDate');
+      const repActualAmount = document.getElementById('repActualAmount');
+      const repReceipts = document.getElementById('repReceipts');
+      const repNotes = document.getElementById('repNotes');
+      const addRepaymentBtn = document.getElementById('addRepaymentBtn');
+      const addOnTimeBtn = document.getElementById('addOnTimeBtn');
+      const repaymentTableBody = document.getElementById('repaymentTableBody');
+      const exportRepaymentsCsv = document.getElementById('exportRepaymentsCsv');
+      const clearRepaymentsBtn = document.getElementById('clearRepaymentsBtn');
+
+      // helper format
+      const formatMoney = n => {
+        if (typeof n !== 'number') n = Number(n) || 0;
+        return n.toLocaleString('en-NG', { style:'currency', currency:'NGN' });
+      };
+
+      // set drawdown date default to today (if present)
+      const drawdownInput = document.getElementById('drawdownDate');
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      if (drawdownInput) drawdownInput.value = `${yyyy}-${mm}-${dd}`;
+
+      // Input formatting for amounts
+      function formatNumberWithCommas(inputElement) {
+        inputElement.addEventListener('input', (e) => {
+          let value = e.target.value.replace(/,/g, '').replace(/[^0-9.]/g,'');
+          if (value === '') { e.target.value = ''; return; }
+          const parts = value.split('.');
+          parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+          e.target.value = parts.join('.');
         });
-    </script>
+      }
+      formatNumberWithCommas(loanAmountInput);
+      formatNumberWithCommas(reqOutstanding);
+      formatNumberWithCommas(otherBalancesInput);
+      formatNumberWithCommas(repScheduledAmount);
+      formatNumberWithCommas(repActualAmount);
+
+      // ---- Fees calculation
+      function updateFees(){
+        let principal = parseFloat((loanAmountInput.value || '').toString().replace(/,/g,'')) || 0;
+        if (!principal) {
+          managementFeeEl.innerText = '₦0.00';
+          commitmentFeeEl.innerText = '₦0.00';
+          processingFeeEl.innerText = '₦0.00';
+          insuranceEl.innerText = '₦0.00';
+          creditSearchFeeEl.innerText = '₦0.00';
+          atmFeeEl.innerText = '₦0.00';
+          disbursedAmountEl.innerText = '₦0.00';
+          return;
+        }
+        const loanType = loanTypeSelect.value;
+        const managementFee = principal * 0.01;
+        const commitmentFee = principal * 0.01;
+        const processingFee = principal * 0.02;
+        const insurance = principal * 0.007;
+        const creditSearch = loanType === 'Individual' ? 2000 : 3000;
+        const atmFee = 2000;
+        const totalFees = managementFee + commitmentFee + processingFee + insurance + creditSearch + atmFee;
+        const disbursedAmount = principal - totalFees;
+
+        managementFeeEl.innerText = formatMoney(managementFee);
+        commitmentFeeEl.innerText = formatMoney(commitmentFee);
+        processingFeeEl.innerText = formatMoney(processingFee);
+        insuranceEl.innerText = formatMoney(insurance);
+        creditSearchFeeEl.innerText = formatMoney(creditSearch);
+        atmFeeEl.innerText = formatMoney(atmFee);
+        disbursedAmountEl.innerText = formatMoney(disbursedAmount);
+      }
+      loanAmountInput.addEventListener('input', updateFees);
+      loanTypeSelect.addEventListener('change', updateFees);
+      updateFees();
+
+      // Variables accessible to other features
+      let lastMonthlyPayment = 0;
+      let lastOutstandingBalance = 0;
+
+      // ---- Amortization calculation (includes moratorium)
+      calculateBtn.addEventListener('click', () => {
+        amortizationTableBody.innerHTML = '';
+        resultsSection.classList.remove('hidden');
+        repayHealth.classList.remove('hidden');
+
+        let principal = parseFloat((loanAmountInput.value || '').toString().replace(/,/g,'')) || 0;
+        const termInYears = Math.max(1, parseFloat(loanTenorInput.value) || 1);
+        const annualInterestRate = (parseFloat(document.getElementById('interestRate').value) || 0) / 100;
+        const moratoriumInMonths = Math.max(0, parseInt(document.getElementById('moratorium').value) || 0);
+        const drawdownDateValue = drawdownInput.value;
+        const drawdownDate = drawdownDateValue ? new Date(drawdownDateValue + 'T00:00:00') : new Date();
+
+        if (!principal || principal <= 0) { alert('Please enter a valid loan amount.'); return; }
+
+        const monthlyRate = annualInterestRate / 12;
+        const numberOfPayments = Math.max(0, Math.round(termInYears * 12));
+
+        let currentBalance = principal;
+        let currentDate = new Date(drawdownDate);
+
+        // Moratorium part (interest capitalized)
+        for (let i = 1; i <= moratoriumInMonths; i++) {
+          if (i > numberOfPayments) {
+            // don't create payments beyond total term
+            break;
+          }
+          const interestPayment = currentBalance * monthlyRate;
+          const principalPayment = 0;
+          currentDate.setMonth(currentDate.getMonth() + 1);
+
+          const newRow = document.createElement('tr');
+          newRow.innerHTML = `
+            <td class="whitespace-nowrap">${i} (Moratorium)</td>
+            <td class="whitespace-nowrap">${currentDate.toLocaleDateString()}</td>
+            <td class="whitespace-nowrap">${formatMoney(currentBalance)}</td>
+            <td class="whitespace-nowrap">${formatMoney(interestPayment)}</td>
+            <td class="whitespace-nowrap">${formatMoney(principalPayment)}</td>
+            <td class="whitespace-nowrap">${formatMoney(currentBalance + interestPayment)}</td>
+          `;
+          amortizationTableBody.appendChild(newRow);
+
+          currentBalance += interestPayment; // capitalize interest
+        }
+
+        // Remaining payments
+        const remainingPayments = Math.max(0, numberOfPayments - moratoriumInMonths);
+        let monthlyPayment = 0;
+        if (remainingPayments > 0) {
+          if (monthlyRate > 0) {
+            monthlyPayment = currentBalance * (monthlyRate * Math.pow(1 + monthlyRate, remainingPayments)) / (Math.pow(1 + monthlyRate, remainingPayments) - 1);
+          } else {
+            monthlyPayment = currentBalance / remainingPayments;
+          }
+
+          // Guard: break if we reach zero balance early
+          for (let i = moratoriumInMonths + 1; i <= numberOfPayments; i++) {
+            const interestPayment = currentBalance * monthlyRate;
+            const principalPayment = monthlyPayment - interestPayment;
+            let endingBalance = currentBalance - principalPayment;
+
+            // Prevent tiny negative rounding results
+            if (endingBalance < 0 && Math.abs(endingBalance) < 0.01) endingBalance = 0;
+
+            currentDate.setMonth(currentDate.getMonth() + 1);
+
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+              <td class="whitespace-nowrap">${i}</td>
+              <td class="whitespace-nowrap">${currentDate.toLocaleDateString()}</td>
+              <td class="whitespace-nowrap">${formatMoney(Math.max(currentBalance,0))}</td>
+              <td class="whitespace-nowrap">${formatMoney(interestPayment)}</td>
+              <td class="whitespace-nowrap">${formatMoney(Math.max(principalPayment,0))}</td>
+              <td class="whitespace-nowrap">${formatMoney(Math.max(endingBalance,0))}</td>
+            `;
+            amortizationTableBody.appendChild(newRow);
+
+            currentBalance = endingBalance;
+
+            if (currentBalance <= 0) {
+              // loan fully repaid, stop generating further rows
+              break;
+            }
+          }
+        } else {
+          // If no remaining payments (e.g., moratorium == full term), set monthlyPayment = 0
+          monthlyPayment = 0;
+        }
+
+        // Save state for scheduler & GSI
+        lastMonthlyPayment = Math.round((monthlyPayment + Number.EPSILON) * 100) / 100;
+        lastOutstandingBalance = Math.max(currentBalance, 0);
+        reqOutstanding.value = lastOutstandingBalance ? lastOutstandingBalance.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",") : '';
+
+        // Update Health Meter: prefer manual entries if present - handled in updateRepaymentHealth()
+        updateRepaymentHealth(); // will pick manual data if present; otherwise use amortization proportion
+
+      });
+
+      // ---- Export PDF and CSV
+      exportPdfBtn.addEventListener('click', () => {
+        const element = document.getElementById('amortizationTableContainer');
+        const opt = { margin: 0.5, filename: 'TCF_Loan_Amortization_Schedule.pdf', html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'letter' } };
+        html2pdf().from(element).set(opt).save();
+      });
+
+      exportCsvBtn.addEventListener('click', () => {
+        const table = document.getElementById('amortizationTableBody');
+        let csv = 'Payment #,Date,Starting Balance,Interest,Principal,Ending Balance\n';
+        table.querySelectorAll('tr').forEach(row => {
+          const rowData = Array.from(row.querySelectorAll('td')).map(td => `"${td.innerText.replace(/(\n)/gm, "").trim()}"`);
+          csv += rowData.join(',') + '\n';
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.setAttribute('download', 'TCF_Loan_Amortization_Schedule.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      });
+
+      // ---- Scheduler
+      function buildSchedule(interval) {
+        scheduleList.innerHTML = '';
+        const monthly = lastMonthlyPayment || 0;
+        if (!monthly) { scheduleList.innerHTML = '<li class="text-sm text-gray-600">Run Calculate first to generate schedule</li>'; return; }
+        const parts = interval === 'weekly' ? 4 : 2;
+        const perPay = Math.round((monthly / parts) * 100) / 100;
+        for (let i = 1; i <= parts; i++) {
+          const li = document.createElement('li');
+          li.textContent = `Payment ${i}: ${formatMoney(perPay)}`;
+          scheduleList.appendChild(li);
+        }
+      }
+      weeklyBtn.addEventListener('click', () => buildSchedule('weekly'));
+      biWeeklyBtn.addEventListener('click', () => buildSchedule('biweekly'));
+
+      // ---- GSI Simulation (fixed event listener)
+      simulateGsiBtn.addEventListener('click', () => {
+        const otherBal = parseFloat((otherBalancesInput.value || '0').toString().replace(/,/g, '')) || 0;
+        const outstanding = lastOutstandingBalance || 0;
+        if (!outstanding) {
+          gsiResult.textContent = 'Run Calculate to get current outstanding balance first.';
+          return;
+        }
+        const sweep = Math.min(otherBal, outstanding);
+        gsiResult.textContent = otherBal > 0
+          ? `If you default, up to ${formatMoney(sweep)} could be auto-debited from your linked accounts. Outstanding: ${formatMoney(outstanding)}.`
+          : `Outstanding balance: ${formatMoney(outstanding)}. Add total funds from other accounts to estimate a GSI sweep.`;
+      });
+
+      // ---- Attachments preview for restructure form
+      reqFiles.addEventListener('change', () => {
+        attachedList.innerHTML = '';
+        const files = Array.from(reqFiles.files || []);
+        if (!files.length) { attachedList.innerText = 'No files attached.'; return; }
+        files.forEach((f, i) => {
+          const div = document.createElement('div');
+          div.className = 'flex items-center justify-between bg-gray-50 p-2 rounded mb-1';
+          div.innerHTML = `<span class="truncate">${i+1}. ${f.name} (${Math.round(f.size/1024)} KB)</span>
+                           <button data-index="${i}" class="remove-file text-red-600 ml-4">Remove</button>`;
+          attachedList.appendChild(div);
+        });
+        attachedList.querySelectorAll('.remove-file').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.target.parentElement.remove();
+            const warn = document.createElement('div');
+            warn.className = 'text-xs text-yellow-600 mt-1';
+            warn.innerText = 'To remove files fully, re-select attachments using the file picker.';
+            attachedList.appendChild(warn);
+          });
+        });
+      });
+
+      // ---- Save Draft to localStorage (restructure)
+      saveDraftBtn.addEventListener('click', () => {
+        const draft = collectReqForm();
+        if (!draft.name) { alert('Please enter your name before saving a draft.'); return; }
+        const drafts = JSON.parse(localStorage.getItem('tcf_restructure_drafts') || '[]');
+        drafts.push({ ...draft, savedAt: new Date().toISOString() });
+        localStorage.setItem('tcf_restructure_drafts', JSON.stringify(drafts));
+        reqStatus.textContent = 'Draft saved locally';
+        setTimeout(() => reqStatus.textContent = '', 3000);
+      });
+
+      // collect restructure form data
+      function collectReqForm() {
+        return {
+          name: reqName.value.trim(),
+          bvn: reqBVN.value.trim(),
+          loanAcct: reqLoanAcct.value.trim(),
+          phone: reqPhone.value.trim(),
+          email: reqEmail.value.trim(),
+          outstanding: reqOutstanding.value.trim(),
+          action: reqAction.value,
+          details: reqDetails.value.trim(),
+          files: Array.from(reqFiles.files || []).map(f => ({ name: f.name, size: f.size }))
+        };
+      }
+
+      // ---- Send Request (EmailJS if configured, otherwise mailto fallback)
+      sendRequestBtn.addEventListener('click', async () => {
+        const data = collectReqForm();
+        if (!data.name || !data.bvn || !data.loanAcct) {
+          alert('Please fill Name, BVN and Loan Account Number.');
+          return;
+        }
+
+        // If EmailJS configured, try to send via emailjs.send (or sendForm)
+        if (EMAILJS_CONFIG.serviceID && EMAILJS_CONFIG.templateID && EMAILJS_CONFIG.publicKey && window.emailjs) {
+          reqStatus.textContent = 'Sending request...';
+          // Using sendForm to allow file inputs to be included if your EmailJS template supports attachments
+          // Build a temporary form element to include files & fields in one call
+          const tempForm = document.createElement('form');
+          tempForm.style.display = 'none';
+          tempForm.innerHTML = `
+            <input name="name" value="${escapeHtml(data.name)}">
+            <input name="bvn" value="${escapeHtml(data.bvn)}">
+            <input name="loan_account" value="${escapeHtml(data.loanAcct)}">
+            <input name="phone" value="${escapeHtml(data.phone)}">
+            <input name="email" value="${escapeHtml(data.email)}">
+            <input name="outstanding" value="${escapeHtml(data.outstanding)}">
+            <input name="action" value="${escapeHtml(data.action)}">
+            <textarea name="details">${escapeHtml(data.details)}</textarea>
+          `;
+          // Append file input placeholder if files exist (actual FileList cloning is tricky cross-browser)
+          if (reqFiles.files && reqFiles.files.length) {
+            const fileInputClone = document.createElement('input');
+            fileInputClone.type = 'file';
+            fileInputClone.name = 'attachments';
+            tempForm.appendChild(fileInputClone);
+          }
+          document.body.appendChild(tempForm);
+
+          try {
+            // sendForm will work only if your EmailJS template & account supports file inputs and the browser exposes them.
+            await emailjs.sendForm(EMAILJS_CONFIG.serviceID, EMAILJS_CONFIG.templateID, tempForm);
+            reqStatus.textContent = 'Request sent (EmailJS).';
+            saveRequestLog({ ...data, sentAt: new Date().toISOString(), method: 'emailjs' });
+            document.body.removeChild(tempForm);
+          } catch (err) {
+            console.error('EmailJS send error', err);
+            document.body.removeChild(tempForm);
+            // fallback to mailto
+            openMailClientFallback(data);
+          }
+        } else {
+          // fallback: open user's email client (they must attach files manually)
+          openMailClientFallback(data);
+        }
+      });
+
+      // mailto fallback
+      function openMailClientFallback(data) {
+        const subject = encodeURIComponent(`TCF Restructure Request – ${data.name} – BVN ${data.bvn}`);
+        const bodyLines = [
+          `Name: ${data.name}`,
+          `BVN: ${data.bvn}`,
+          `Loan Account: ${data.loanAcct}`,
+          `Phone: ${data.phone}`,
+          `Email: ${data.email}`,
+          `Current Outstanding: ${data.outstanding}`,
+          `Requested Action: ${data.action}`,
+          '',
+          'Details:',
+          data.details || '(no details provided)',
+          '',
+          'Note: attach supporting documents before sending.'
+        ];
+        const body = encodeURIComponent(bodyLines.join('\n'));
+        const mailto = `mailto:${encodeURIComponent(BANK_EMAIL)}?subject=${subject}&body=${body}`;
+        window.location.href = mailto;
+        saveRequestLog({ ...data, initiatedAt: new Date().toISOString(), method: 'mailto', status: 'pending' });
+        reqStatus.textContent = 'Email client opened. Attach files (if any) and send to complete request.';
+      }
+
+      // Saves request logs locally for support staff review or retry
+      function saveRequestLog(entry) {
+        const logs = JSON.parse(localStorage.getItem('tcf_restructure_requests') || '[]');
+        logs.push(entry);
+        localStorage.setItem('tcf_restructure_requests', JSON.stringify(logs));
+      }
+
+      // small helper to escape HTML in values
+      function escapeHtml(str) {
+        return (str || '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[m]);
+      }
+
+      // Quick demo action (fills a sample amount and runs calculate)
+      if (quickCalculate) {
+        quickCalculate.addEventListener('click', () => {
+          loanAmountInput.value = '1,000,000';
+          updateFees();
+          calculateBtn.click();
+        });
+      }
+
+      /*************************************************************************
+       * MANUAL REPAYMENTS: local storage CRUD, render, and health update
+       *************************************************************************/
+      function loadManualRepayments() {
+        try {
+          const raw = localStorage.getItem(MANUAL_REPAYMENTS_KEY) || '[]';
+          return JSON.parse(raw);
+        } catch (e) {
+          console.error('Failed to load manual repayments', e);
+          return [];
+        }
+      }
+
+      function saveManualRepayments(arr) {
+        localStorage.setItem(MANUAL_REPAYMENTS_KEY, JSON.stringify(arr));
+      }
+
+      function renderManualRepayments() {
+        const arr = loadManualRepayments();
+        repaymentTableBody.innerHTML = '';
+        arr.forEach(r => {
+          const tr = document.createElement('tr');
+          const scheduled = new Date(r.scheduledDate).toLocaleDateString();
+          const actual = new Date(r.actualDate).toLocaleDateString();
+          const onTime = (new Date(r.actualDate).getTime() <= new Date(r.scheduledDate).getTime());
+          const receiptsText = (r.receipts && r.receipts.length) ? r.receipts.join(', ') : '-';
+          tr.innerHTML = `
+            <td class="whitespace-nowrap">${escapeHtml(r.loanName)}</td>
+            <td class="whitespace-nowrap">${scheduled}</td>
+            <td class="whitespace-nowrap">${actual}</td>
+            <td class="whitespace-nowrap">${onTime ? '✅' : '❌'}</td>
+            <td class="whitespace-nowrap">${formatMoney(Number(r.scheduledAmount))}</td>
+            <td class="whitespace-nowrap">${formatMoney(Number(r.actualAmount))}</td>
+            <td class="whitespace-nowrap">${escapeHtml(receiptsText)}</td>
+            <td class="whitespace-nowrap">${escapeHtml(r.notes || '')}</td>
+          `;
+          repaymentTableBody.appendChild(tr);
+        });
+      }
+
+      function computeManualOnTimePct() {
+        const arr = loadManualRepayments();
+        if (!arr.length) return null;
+        const total = arr.length;
+        const onTime = arr.filter(r => new Date(r.actualDate).getTime() <= new Date(r.scheduledDate).getTime()).length;
+        return Math.round((onTime / total) * 100);
+      }
+
+      function computeManualAvgDaysLate() {
+        const arr = loadManualRepayments();
+        if (!arr.length) return null;
+        const daysLateArr = arr.map(r => {
+          const delta = Math.ceil((new Date(r.actualDate).getTime() - new Date(r.scheduledDate).getTime()) / (1000*60*60*24));
+          return delta > 0 ? delta : 0;
+        });
+        const avg = daysLateArr.reduce((s, v) => s + v, 0) / daysLateArr.length;
+        return Math.round(avg * 10) / 10;
+      }
+
+      function updateRepaymentHealth() {
+        // Prefer manual entries if present
+        const manualPct = computeManualOnTimePct();
+        if (manualPct !== null) {
+          // use manual on-time percentage to show health
+          repayHealth.classList.remove('hidden');
+          const pct = manualPct;
+          healthBar.style.width = pct + '%';
+          healthBar.className = 'h-4 rounded-full ' + (pct >= 95 ? 'bg-green-500' : pct >= 80 ? 'bg-yellow-400' : 'bg-red-500');
+          healthStatus.textContent = `Status: ${pct >= 95 ? 'On Track' : pct >= 80 ? 'At Risk' : 'Critical'}`;
+          const avgDaysLate = computeManualAvgDaysLate();
+          healthSource.textContent = `Source: manual entries — ${pct}% on-time, avg days late ${avgDaysLate} (based on ${loadManualRepayments().length} records)`;
+        } else {
+          // Fall back to amortization-based proportion paid
+          const totalPrincipal = parseFloat((loanAmountInput.value || '').toString().replace(/,/g,'')) || 0;
+          if (totalPrincipal && lastOutstandingBalance !== undefined) {
+            const paid = Math.max(totalPrincipal - lastOutstandingBalance, 0);
+            const pct = totalPrincipal ? Math.round(Math.max(0, Math.min(100, (paid / totalPrincipal) * 100))) : 0;
+            healthBar.style.width = pct + '%';
+            healthBar.className = 'h-4 rounded-full ' + (pct > 70 ? 'bg-green-500' : pct > 40 ? 'bg-yellow-400' : 'bg-red-500');
+            healthStatus.textContent = 'Status: ' + (pct > 70 ? 'On Track' : pct > 40 ? 'At Risk' : 'Critical');
+            healthSource.textContent = 'Source: amortization-based (no manual entries)';
+            repayHealth.classList.remove('hidden');
+          } else {
+            // No data yet
+            repayHealth.classList.add('hidden');
+          }
+        }
+      }
+
+      // Add new manual repayment
+      addRepaymentBtn.addEventListener('click', () => {
+        const loanName = repLoanName.value.trim();
+        const scheduledDate = repScheduledDate.value;
+        const scheduledAmount = Number((repScheduledAmount.value || '').toString().replace(/,/g,'')) || 0;
+        const actualDate = repActualDate.value;
+        const actualAmount = Number((repActualAmount.value || '').toString().replace(/,/g,'')) || 0;
+        const notes = repNotes.value.trim();
+        const receipts = Array.from(repReceipts.files || []).map(f => f.name);
+
+        if (!loanName || !scheduledDate || !actualDate) {
+          alert('Please fill loan name, scheduled date and actual payment date.');
+          return;
+        }
+
+        const arr = loadManualRepayments();
+        arr.push({
+          id: Date.now(),
+          loanName,
+          scheduledDate,
+          scheduledAmount,
+          actualDate,
+          actualAmount,
+          receipts,
+          notes,
+          addedAt: new Date().toISOString()
+        });
+        saveManualRepayments(arr);
+        renderManualRepayments();
+        updateRepaymentHealth();
+
+        // reset
+        repaymentForm.reset();
+      });
+
+      // Quick helper: mark scheduled as paid today (fills actual date/amount)
+      addOnTimeBtn.addEventListener('click', () => {
+        const scheduledDateVal = repScheduledDate.value;
+        const scheduledAmountVal = repScheduledAmount.value;
+        if (!scheduledDateVal || !scheduledAmountVal) {
+          alert('Enter scheduled date and amount first.');
+          return;
+        }
+        repActualDate.value = `${yyyy}-${mm}-${dd}`; // today's date
+        repActualAmount.value = scheduledAmountVal;
+      });
+
+      // Export manual repayments to CSV
+      exportRepaymentsCsv.addEventListener('click', () => {
+        const arr = loadManualRepayments();
+        if (!arr.length) { alert('No manual repayments to export.'); return; }
+        let csv = 'Loan,scheduledDate,actualDate,scheduledAmount,actualAmount,receipts,notes,addedAt\n';
+        arr.forEach(r => {
+          const row = [
+            `"${r.loanName.replace(/"/g,'""')}"`,
+            `"${r.scheduledDate}"`,
+            `"${r.actualDate}"`,
+            `"${r.scheduledAmount}"`,
+            `"${r.actualAmount}"`,
+            `"${(r.receipts||[]).join('; ').replace(/"/g,'""')}"`,
+            `"${(r.notes||'').replace(/"/g,'""')}"`,
+            `"${r.addedAt}"`
+          ];
+          csv += row.join(',') + '\n';
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.setAttribute('download', 'tcf_manual_repayments.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      });
+
+      // Clear manual repayments
+      clearRepaymentsBtn.addEventListener('click', () => {
+        if (!confirm('Clear all manual repayment records? This cannot be undone.')) return;
+        localStorage.removeItem(MANUAL_REPAYMENTS_KEY);
+        renderManualRepayments();
+        updateRepaymentHealth();
+      });
+
+      // Render any stored manual repayments on load
+      renderManualRepayments();
+      updateRepaymentHealth();
+
+      // done DOMContentLoaded
+    });
+  </script>
 </body>
 </html>
